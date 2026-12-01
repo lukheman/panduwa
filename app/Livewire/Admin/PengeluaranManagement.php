@@ -151,14 +151,17 @@ class PengeluaranManagement extends Component
         $this->jumlah = (string) $pengeluaran->jumlah;
         $this->keterangan = $pengeluaran->keterangan ?? '';
 
+        $this->id_kegiatan = $pengeluaran->id_kegiatan;
+        $this->updatedIdKegiatan($this->id_kegiatan);
         $this->kegiatan_belanja_id = $pengeluaran->kegiatan_belanja_id;
+
+        $inventaris = $pengeluaran->inventaris;
         $this->catatSebagaiInventaris = $inventaris !== null;
         $this->id_inventaris = $inventaris?->id;
         $this->kode_barang = $inventaris?->kode_barang ?? '';
         $this->nama_barang = $inventaris?->nama_barang ?? '';
         $this->jumlah_barang = (string) ($inventaris?->jumlah ?? 1);
         $this->kondisi = $inventaris?->kondisi?->value ?? KondisiInventaris::BAIK->value;
-        $this->updatedIdKegiatan($this->id_kegiatan);
 
         $this->showModal = true;
     }
