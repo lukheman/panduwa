@@ -38,30 +38,14 @@
         @forelse ($kegiatans as $kegiatan)
             <div class="col" wire:key="kegiatan-{{ $kegiatan->id }}">
                 <x-layout.modern-card class="h-100 d-flex flex-column p-0 overflow-hidden position-relative">
-                    {{-- Card Image / Header --}}
-                    <div class="position-relative" style="height: 180px; background: var(--bg-tertiary);">
-                        @if($kegiatan->foto_progres)
-                            <img src="{{ asset('storage/' . $kegiatan->foto_progres) }}" alt="Progres" class="w-100 h-100" style="object-fit: cover;">
-                        @else
-                            <div class="d-flex align-items-center justify-content-center w-100 h-100 text-muted">
-                                <div class="text-center">
-                                    <i class="fas fa-image fa-3x mb-2 opacity-50"></i>
-                                    <p class="small mb-0 opacity-75">Belum ada foto kegiatan</p>
-                                </div>
-                            </div>
-                        @endif
-
-                        {{-- Status Badge (Absolute) --}}
-                        <div class="position-absolute" style="top: 1rem; right: 1rem;">
+                    {{-- Card Body --}}
+                    <div class="p-4 flex-grow-1 d-flex flex-column">
+                        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                            <h5 class="fw-bold mb-0 text-body">{{ $kegiatan->nama_kegiatan }}</h5>
                             <x-ui.badge :variant="$this->getStatusBadgeVariant($kegiatan->status)" :icon="$this->getStatusIcon($kegiatan->status)">
                                 {{ ucfirst($kegiatan->status->getLabel()) }}
                             </x-ui.badge>
                         </div>
-                    </div>
-
-                    {{-- Card Body --}}
-                    <div class="p-4 flex-grow-1 d-flex flex-column">
-                        <h5 class="fw-bold mb-2 text-body">{{ $kegiatan->nama_kegiatan }}</h5>
 
                         <div class="d-flex align-items-center text-muted small mb-2 pb-2 border-bottom">
                             <i class="fas fa-map-marker-alt text-danger me-2"></i>
@@ -245,7 +229,7 @@
                                 @error('detailBelanja') <div class="text-danger small mb-2">{{ $message }}</div> @enderror
                                 @foreach ($detailBelanja as $index => $detail)
                                     <div class="row g-2 mb-2" wire:key="detail-belanja-{{ $index }}">
-                                        <div class="col-md-4"><select class="form-control" wire:model.live="detailBelanja.{{ $index }}.rekening_id" required><option value="">-- Pilih rekening obyek --</option>@foreach ($rekeningOptions as $rekening)<option value="{{ $rekening->id }}">{{ $rekening->kode }} - {{ $rekening->nama }}</option>@endforeach</select></div>
+                                        <div class="col-md-4"><select class="form-control" wire:model.live="detailBelanja.{{ $index }}.rekening_id" required><option value="">-- Pilih rekening obyek --</option>@foreach ($rekeningGroups as $groupLabel => $rekenings)<optgroup label="{{ $groupLabel }}">@foreach ($rekenings as $rekening)<option value="{{ $rekening->id }}">{{ $rekening->kode }} - {{ $rekening->nama }}</option>@endforeach</optgroup>@endforeach</select></div>
                                         <div class="col-md-3"><input class="form-control" wire:model="detailBelanja.{{ $index }}.uraian" placeholder="Uraian"></div>
                                         <div class="col-md-2"><input type="number" class="form-control" wire:model="detailBelanja.{{ $index }}.anggaran" min="0" placeholder="Anggaran" required></div>
                                         <div class="col-md-2"><input type="number" class="form-control" wire:model.defer="detailBelanja.{{ $index }}.realisasi" min="0" placeholder="Otomatis" aria-label="Realisasi (bisa diubah)" title="Terisi otomatis dari pengeluaran, tetapi dapat diubah"></div>
@@ -279,30 +263,6 @@
                                 <div class="alert alert-info small mb-0"><i class="fas fa-info-circle me-1"></i>Status perencanaan hanya mencatat rencana — belum masuk ke pengeluaran.</div>
                             </div>
                         @endif
-
-                        <div class="col-12">
-                            <div class="mb-3">
-                                <label class="form-label">Foto Progres (Opsional)</label>
-                                <input type="file" class="form-control" wire:model="foto_progres" accept="image/*">
-                                @error('foto_progres') <span class="text-danger small">{{ $message }}</span> @enderror
-
-                                <div wire:loading wire:target="foto_progres" class="mt-2 text-primary small">
-                                    <i class="fas fa-spinner fa-spin me-1"></i> Mengunggah gambar...
-                                </div>
-
-                                @if ($foto_progres)
-                                    <div class="mt-3">
-                                        <p class="small text-muted mb-1">Preview Gambar Baru:</p>
-                                        <img src="{{ $foto_progres->temporaryUrl() }}" class="rounded" style="max-width: 100%; height: 120px; object-fit: cover; border: 1px solid var(--border-color);">
-                                    </div>
-                                @elseif ($existing_foto_progres)
-                                    <div class="mt-3">
-                                        <p class="small text-muted mb-1">Foto Saat Ini:</p>
-                                        <img src="{{ asset('storage/' . $existing_foto_progres) }}" class="rounded" style="max-width: 100%; height: 120px; object-fit: cover; border: 1px solid var(--border-color);">
-                                    </div>
-                                @endif
-                            </div>
-                        </div>
                     </div>
 
                     <div class="d-flex justify-content-end gap-2 mt-4">
@@ -332,17 +292,6 @@
                 </div>
 
                 <div>
-                    @if($detailKegiatan->foto_progres)
-                        <img src="{{ asset('storage/' . $detailKegiatan->foto_progres) }}" alt="Progres" class="w-100 rounded mb-4 shadow-sm" style="height: 250px; object-fit: cover;">
-                    @else
-                        <div class="w-100 rounded mb-4 d-flex align-items-center justify-content-center bg-light" style="height: 150px;">
-                            <div class="text-center text-muted">
-                                <i class="fas fa-image fa-3x mb-2 opacity-50"></i>
-                                <p class="mb-0">Belum ada foto progres.</p>
-                            </div>
-                        </div>
-                    @endif
-
                     <div class="mb-4">
                         <div class="d-flex justify-content-between align-items-start mb-2">
                             <h4 class="fw-bold mb-0">{{ $detailKegiatan->nama_kegiatan }}</h4>

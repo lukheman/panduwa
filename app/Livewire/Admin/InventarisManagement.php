@@ -6,6 +6,8 @@ use App\Enums\KondisiInventaris;
 use App\Models\Inventaris;
 use App\Models\Pengeluaran;
 use App\Models\SumberDana;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Title;
 use Livewire\Attributes\Url;
@@ -38,6 +40,9 @@ class InventarisManagement extends Component
 
     public string $kondisi = KondisiInventaris::BAIK->value;
 
+    /** @var array<int, array{kode_barang: string, nama_barang: string, jumlah: string, kondisi: string}> */
+    public array $items = [];
+
     public ?int $editingInventarisId = null;
 
     public bool $showModal = false;
@@ -52,29 +57,35 @@ class InventarisManagement extends Component
 
     protected function rules(): array
     {
-        $rules = [
-            'nama_barang' => ['required', 'string', 'max:255'],
-            'jumlah' => ['required', 'integer', 'min:1', 'max:100000'],
+        return [
             'tanggal_perolehan' => ['required', 'date'],
             'nilai_aset' => ['required', 'numeric', 'min:0', 'max:9999999999999'],
             'sumber_dana_id' => ['required', 'integer', 'exists:sumber_dana,id'],
             'id_pengeluaran' => ['nullable', 'integer', 'exists:pengeluaran,id'],
             'keterangan' => ['nullable', 'string'],
-            'kondisi' => ['required', Rule::enum(KondisiInventaris::class)],
+            'items' => ['required', 'array', 'min:1'],
+            'items.*.kode_barang' => [
+                'required',
+                'string',
+                'max:255',
+                'distinct',
+                Rule::unique('inventaris_items', 'kode_barang')->where(
+                    fn ($query) => $this->editingInventarisId
+                        ? $query->where('inventaris_id', '!=', $this->editingInventarisId)
+                        : $query
+                ),
+                Rule::unique('inventaris', 'kode_barang')->ignore($this->editingInventarisId),
+            ],
+            'items.*.nama_barang' => ['required', 'string', 'max:255'],
+            'items.*.jumlah' => ['required', 'integer', 'min:1', 'max:100000'],
+            'items.*.kondisi' => ['required', Rule::enum(KondisiInventaris::class)],
         ];
-
-        if ($this->editingInventarisId) {
-            $rules['kode_barang'] = ['required', 'string', 'max:255', 'unique:inventaris,kode_barang,'.$this->editingInventarisId];
-        } else {
-            $rules['kode_barang'] = ['required', 'string', 'max:255', 'unique:inventaris,kode_barang'];
-        }
-
-        return $rules;
     }
 
     public function mount()
     {
         $this->tanggal_perolehan = date('Y-m-d');
+        $this->items = [$this->makeEmptyItem()];
     }
 
     public function updatedSearch(): void
@@ -102,27 +113,53 @@ class InventarisManagement extends Component
     public function openCreateModal(): void
     {
         $this->resetForm();
-        // Generate automatic Kode Barang template based on timestamp or something similar
-        $this->kode_barang = 'INV-'.date('Ymd').'-'.strtoupper(substr(uniqid(), -4));
         $this->sumber_dana_id = $this->sumberDanaDanaDesaId();
         $this->editingInventarisId = null;
+        $this->items = [$this->makeEmptyItem()];
         $this->showModal = true;
+    }
+
+    public function addItem(): void
+    {
+        $this->items[] = $this->makeEmptyItem();
+    }
+
+    public function removeItem(int $index): void
+    {
+        if (count($this->items) <= 1) {
+            return;
+        }
+
+        unset($this->items[$index]);
+        $this->items = array_values($this->items);
     }
 
     public function openEditModal(int $id): void
     {
-        $inventaris = Inventaris::findOrFail($id);
+        $inventaris = Inventaris::with('items')->findOrFail($id);
 
         $this->editingInventarisId = $id;
-        $this->kode_barang = $inventaris->kode_barang;
-        $this->nama_barang = $inventaris->nama_barang;
-        $this->jumlah = (string) $inventaris->jumlah;
         $this->tanggal_perolehan = $inventaris->tanggal_perolehan;
         $this->nilai_aset = (string) $inventaris->nilai_aset;
         $this->sumber_dana_id = $inventaris->sumber_dana_id;
         $this->id_pengeluaran = $inventaris->id_pengeluaran;
         $this->keterangan = $inventaris->keterangan ?? '';
-        $this->kondisi = $inventaris->kondisi->value;
+
+        if ($inventaris->items->isNotEmpty()) {
+            $this->items = $inventaris->items->map(fn ($item) => [
+                'kode_barang' => $item->kode_barang,
+                'nama_barang' => $item->nama_barang,
+                'jumlah' => (string) $item->jumlah,
+                'kondisi' => $item->kondisi->value,
+            ])->values()->all();
+        } else {
+            $this->items = [[
+                'kode_barang' => $inventaris->kode_barang,
+                'nama_barang' => $inventaris->nama_barang,
+                'jumlah' => (string) $inventaris->jumlah,
+                'kondisi' => $inventaris->kondisi->value,
+            ]];
+        }
 
         $this->showModal = true;
     }
@@ -131,21 +168,39 @@ class InventarisManagement extends Component
     {
         $validated = $this->validate();
 
-        if ($validated['id_pengeluaran'] ?? null) {
-            $pengeluaran = Pengeluaran::findOrFail($validated['id_pengeluaran']);
-            $validated['sumber_dana_id'] = $pengeluaran->sumber_dana_id ?? $this->sumberDanaDanaDesaId();
-            $validated['nilai_aset'] = $pengeluaran->jumlah;
-            $validated['tanggal_perolehan'] = $pengeluaran->tanggal;
-        }
+        $pengeluaran = ($validated['id_pengeluaran'] ?? null)
+            ? Pengeluaran::findOrFail($validated['id_pengeluaran'])
+            : null;
 
-        if ($this->editingInventarisId) {
-            $inventaris = Inventaris::findOrFail($this->editingInventarisId);
-            $inventaris->update($validated);
-            session()->flash('success', 'Data inventaris berhasil diperbarui.');
-        } else {
-            Inventaris::create($validated);
-            session()->flash('success', 'Data inventaris berhasil ditambahkan.');
-        }
+        $headerData = [
+            'kode_barang' => $validated['items'][0]['kode_barang'],
+            'nama_barang' => collect($validated['items'])->pluck('nama_barang')->implode(', '),
+            'jumlah' => collect($validated['items'])->sum(fn (array $item) => (int) $item['jumlah']),
+            'kondisi' => $validated['items'][0]['kondisi'],
+            'tanggal_perolehan' => $pengeluaran ? $pengeluaran->tanggal : $validated['tanggal_perolehan'],
+            'nilai_aset' => $pengeluaran ? $pengeluaran->jumlah : $validated['nilai_aset'],
+            'sumber_dana_id' => $pengeluaran
+                ? ($pengeluaran->sumber_dana_id ?? $this->sumberDanaDanaDesaId())
+                : $validated['sumber_dana_id'],
+            'id_pengeluaran' => $validated['id_pengeluaran'] ?? null,
+            'keterangan' => $validated['keterangan'] ?? null,
+        ];
+
+        DB::transaction(function () use ($headerData, $validated) {
+            if ($this->editingInventarisId) {
+                $inventaris = Inventaris::findOrFail($this->editingInventarisId);
+                $inventaris->update($headerData);
+                $inventaris->items()->delete();
+                $inventaris->items()->createMany($validated['items']);
+            } else {
+                $inventaris = Inventaris::create($headerData);
+                $inventaris->items()->createMany($validated['items']);
+            }
+        });
+
+        session()->flash('success', $this->editingInventarisId
+            ? 'Data inventaris berhasil diperbarui.'
+            : 'Data inventaris berhasil ditambahkan.');
 
         $this->closeModal();
     }
@@ -159,7 +214,7 @@ class InventarisManagement extends Component
 
     public function openViewModal(int $id): void
     {
-        $this->viewingInventaris = Inventaris::with(['pengeluaran.sumberDana', 'sumberDana'])->findOrFail($id);
+        $this->viewingInventaris = Inventaris::with(['pengeluaran.sumberDana', 'sumberDana', 'items'])->findOrFail($id);
         $this->showViewModal = true;
     }
 
@@ -203,7 +258,37 @@ class InventarisManagement extends Component
         $this->id_pengeluaran = null;
         $this->keterangan = '';
         $this->kondisi = KondisiInventaris::BAIK->value;
+        $this->items = [];
         $this->editingInventarisId = null;
+    }
+
+    /**
+     * Buat item kosong baru dengan kode barang unik.
+     *
+     * @return array{kode_barang: string, nama_barang: string, jumlah: string, kondisi: string}
+     */
+    protected function makeEmptyItem(): array
+    {
+        return [
+            'kode_barang' => $this->generateKodeBarang(),
+            'nama_barang' => '',
+            'jumlah' => '1',
+            'kondisi' => KondisiInventaris::BAIK->value,
+        ];
+    }
+
+    protected function generateKodeBarang(): string
+    {
+        $existingCodes = collect($this->items)
+            ->pluck('kode_barang')
+            ->filter()
+            ->all();
+
+        do {
+            $kode = 'INV-'.date('Ymd').'-'.Str::upper(Str::random(4));
+        } while (in_array($kode, $existingCodes, true));
+
+        return $kode;
     }
 
     protected function sumberDanaDanaDesaId(): ?int
@@ -227,17 +312,30 @@ class InventarisManagement extends Component
 
     public function render()
     {
-        $query = Inventaris::query()->with(['pengeluaran.sumberDana', 'sumberDana']);
+        $query = Inventaris::query()->with(['pengeluaran.sumberDana', 'sumberDana', 'items']);
 
         $totalAset = (clone $query)->sum('jumlah');
         $totalNilaiAset = (clone $query)->sum('nilai_aset');
-        $asetKondisiBaik = (clone $query)->where('kondisi', KondisiInventaris::BAIK)->sum('jumlah');
+        $asetKondisiBaik = (clone $query)
+            ->with('items')
+            ->get()
+            ->sum(function (Inventaris $inv) {
+                if ($inv->items->isNotEmpty()) {
+                    return $inv->items->where('kondisi', KondisiInventaris::BAIK)->sum('jumlah');
+                }
+
+                return $inv->kondisi === KondisiInventaris::BAIK ? $inv->jumlah : 0;
+            });
 
         $inventarises = $query->when($this->search, function ($q) {
             $q->where(function ($sub) {
                 $sub->where('nama_barang', 'like', '%'.$this->search.'%')
                     ->orWhere('kode_barang', 'like', '%'.$this->search.'%')
-                    ->orWhere('keterangan', 'like', '%'.$this->search.'%');
+                    ->orWhere('keterangan', 'like', '%'.$this->search.'%')
+                    ->orWhereHas('items', function ($itemQuery) {
+                        $itemQuery->where('nama_barang', 'like', '%'.$this->search.'%')
+                            ->orWhere('kode_barang', 'like', '%'.$this->search.'%');
+                    });
             });
         })
             ->orderBy('created_at', 'desc')

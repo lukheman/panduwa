@@ -7,6 +7,7 @@ use App\Traits\FilterBySumberDana;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Inventaris extends Model
 {
@@ -39,5 +40,10 @@ class Inventaris extends Model
     public function sumberDana(): BelongsTo
     {
         return $this->belongsTo(SumberDana::class);
+    }
+
+    public function items(): HasMany
+    {
+        return $this->hasMany(InventarisItem::class, 'inventaris_id');
     }
 }

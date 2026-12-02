@@ -141,12 +141,14 @@ it('mencatat otomatis maksimal total detail ketika rencana anggaran lebih besar'
 });
 
 it('menerima pembaruan detailBelanja sebagai satu array tanpa error', function () {
-    $rekening = RekeningAnggaran::create([
-        'kode' => '5.2.1.05',
-        'nama' => 'Belanja Barang Cetak dan Penggandaan',
-        'jenis' => 'belanja',
-        'level' => 4,
-    ]);
+    $rekening = RekeningAnggaran::firstOrCreate(
+        ['kode' => '5.2.1.05'],
+        [
+            'nama' => 'Belanja Barang Cetak dan Penggandaan',
+            'jenis' => 'belanja',
+            'level' => 4,
+        ]
+    );
 
     Livewire::test(KegiatanManagement::class)
         ->set('detailBelanja', [
@@ -156,19 +158,21 @@ it('menerima pembaruan detailBelanja sebagai satu array tanpa error', function (
 });
 
 it('mengisi otomatis uraian saat rekening pada detail dipilih', function () {
-    $rekening = RekeningAnggaran::create([
-        'kode' => '5.2.1.06',
-        'nama' => 'Belanja Barang Konsumsi',
-        'jenis' => 'belanja',
-        'level' => 4,
-    ]);
+    $rekening = RekeningAnggaran::firstOrCreate(
+        ['kode' => '5.2.1.06'],
+        [
+            'nama' => 'Belanja Barang Konsumsi (Makan/Minum)',
+            'jenis' => 'belanja',
+            'level' => 4,
+        ]
+    );
 
     Livewire::test(KegiatanManagement::class)
         ->set('detailBelanja', [
             ['rekening_id' => '', 'uraian' => '', 'anggaran' => 100000],
         ])
         ->set('detailBelanja.0.rekening_id', $rekening->id)
-        ->assertSet('detailBelanja.0.uraian', 'Belanja Barang Konsumsi');
+        ->assertSet('detailBelanja.0.uraian', 'Belanja Barang Konsumsi (Makan/Minum)');
 });
 
 it('menghitung sisa anggaran dari kolom anggaran pemasukan', function () {
@@ -336,4 +340,56 @@ it('menolak realisasi manual bernilai negatif', function () {
         ->set('detailBelanja.0.realisasi', '-1')
         ->call('save')
         ->assertHasErrors('detailBelanja.0.realisasi');
+});
+
+it('menampilkan seluruh kelompok dan obyek rekening belanja standar pada perencanaan ADD', function () {
+    $component = Livewire::test(KegiatanManagement::class)
+        ->set('dana', SumberDana::KODE_ALOKASI_DANA_DESA)
+        ->call('openCreateModal');
+
+    foreach ([
+        '5.1.1 - Penghasilan Tetap dan Tunjangan Kepala Desa',
+        '5.1.2 - Penghasilan Tetap dan Tunjangan Perangkat Desa',
+        '5.2.1 - Belanja Barang Perlengkapan',
+        '5.2.2 - Belanja Jasa Honorarium',
+        '5.2.3 - Belanja Perjalanan Dinas',
+        '5.2.5 - Belanja Operasional Perkantoran',
+        '5.2.6 - Belanja Pemeliharaan',
+        '5.3.2 - Belanja Modal Pengadaan Peralatan, Mesin dan Alat Berat',
+        '5.3.4 - Belanja Modal Gedung, Bangunan dan Taman',
+        '5.3.9 - Belanja Modal Lainnya',
+        '5.1.1.01 - Penghasilan Tetap Kepala Desa',
+        '5.1.2.01 - Penghasilan Tetap Perangkat Desa',
+        '5.2.6.01 - Belanja Pemeliharaan Mesin dan Peralatan Berat',
+        '5.3.9.90 - Belanja Modal Lainnya',
+    ] as $label) {
+        $component->assertSee($label, false);
+    }
+});
+
+it('menampilkan seluruh detail rekening obyek yang dibutuhkan pada perencanaan Dana Desa', function () {
+    SumberDana::firstOrCreate(
+        ['kode' => SumberDana::KODE_DANA_DESA],
+        ['nama' => 'Dana Desa']
+    );
+
+    $component = Livewire::test(KegiatanManagement::class)
+        ->set('dana', SumberDana::KODE_DANA_DESA)
+        ->call('openCreateModal');
+
+    foreach ([
+        '5.2.2.03 - Belanja Jasa Honorarium/Insentif Pelayanan Desa',
+        '5.2.2.04 - Belanja Jasa Honorarium Tenaga Ahli/Profesi/Konsultan/Narasumber',
+        '5.2.1.05 - Belanja Barang Cetak dan Penggandaan',
+        '5.2.1.06 - Belanja Barang Konsumsi (Makan/Minum)',
+        '5.3.4.01 - Belanja Modal Gedung, Bangunan, Taman - Honor Pelaksana Kegiatan',
+        '5.3.4.02 - Belanja Modal Gedung, Bangunan, Taman - Upah Tenaga Kerja',
+        '5.3.4.03 - Belanja Modal Gedung, Bangunan, Taman - Bahan Baku/Material',
+        '5.2.1.02 - Belanja Perlengkapan Alat-alat Listrik',
+        '5.3.2.09 - Belanja Modal Peralatan Khusus Pertanian/Perikanan/Peternakan',
+        '5.2.1.12 - Belanja Pupuk/Obat-obatan Pertanian',
+        '5.2.6.07 - Belanja Pemeliharaan Irigasi/Saluran Sungai/Embung',
+    ] as $label) {
+        $component->assertSee($label, false);
+    }
 });

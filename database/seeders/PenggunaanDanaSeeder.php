@@ -48,40 +48,14 @@ class PenggunaanDanaSeeder extends Seeder
 
     private function siapkanRekening(): void
     {
+        $this->call(RekeningBelanjaSeeder::class);
+
         $daftar = [
             // Pendapatan
             ['4', 'Pendapatan', null, 'pendapatan'],
             ['4.2', 'Pendapatan Transfer', '4', 'pendapatan'],
             ['4.2.1', 'Dana Desa', '4.2', 'pendapatan'],
             ['4.2.2', 'Alokasi Dana Desa', '4.2', 'pendapatan'],
-
-            // Belanja
-            ['5', 'Belanja', null, 'belanja'],
-            ['5.1', 'Belanja Pegawai', '5', 'belanja'],
-            ['5.1.1', 'Belanja Penghasilan Tetap dan Tunjangan', '5.1', 'belanja'],
-            ['5.1.1.01', 'Belanja Penghasilan Tetap Kepala Desa dan Perangkat Desa', '5.1.1', 'belanja'],
-            ['5.1.1.02', 'Belanja Tunjangan Kepala Desa dan Perangkat Desa', '5.1.1', 'belanja'],
-            ['5.2', 'Belanja Barang dan Jasa', '5', 'belanja'],
-            ['5.2.1', 'Belanja Bahan/Material', '5.2', 'belanja'],
-            ['5.2.1.01', 'Belanja Bahan/Material', '5.2.1', 'belanja'],
-            ['5.2.2', 'Belanja Jasa Honorarium', '5.2', 'belanja'],
-            ['5.2.2.03', 'Honorarium/Insentif Pelayanan Desa', '5.2.2', 'belanja'],
-            ['5.2.3', 'Belanja Perjalanan Dinas', '5.2', 'belanja'],
-            ['5.2.3.01', 'Belanja Perjalanan Dinas Dalam Kabupaten/Kota', '5.2.3', 'belanja'],
-            ['5.2.4', 'Belanja Jasa Sewa', '5.2', 'belanja'],
-            ['5.2.4.03', 'Belanja Jasa Sewa Sarana Mobilitas', '5.2.4', 'belanja'],
-            ['5.2.5', 'Belanja Operasional Perkantoran', '5.2', 'belanja'],
-            ['5.2.5.01', 'Belanja Alat Tulis Kantor', '5.2.5', 'belanja'],
-            ['5.3', 'Belanja Modal', '5', 'belanja'],
-            ['5.3.1', 'Belanja Modal Peralatan dan Mesin', '5.3', 'belanja'],
-            ['5.3.1.01', 'Belanja Modal Peralatan dan Mesin', '5.3.1', 'belanja'],
-            ['5.3.2', 'Belanja Modal Gedung dan Bangunan', '5.3', 'belanja'],
-            ['5.3.2.01', 'Belanja Modal Gedung dan Bangunan', '5.3.2', 'belanja'],
-            ['5.3.3', 'Belanja Modal Jalan, Irigasi dan Jaringan', '5.3', 'belanja'],
-            ['5.3.3.01', 'Belanja Modal Jalan', '5.3.3', 'belanja'],
-            ['5.4', 'Belanja Tidak Terduga', '5', 'belanja'],
-            ['5.4.1', 'Belanja Tidak Terduga', '5.4', 'belanja'],
-            ['5.4.1.01', 'Belanja Tidak Terduga', '5.4.1', 'belanja'],
 
             // Pembiayaan
             ['6', 'Pembiayaan', null, 'pembiayaan'],
@@ -159,16 +133,25 @@ class PenggunaanDanaSeeder extends Seeder
                 'belanja' => [
                     [
                         'kode' => '5.1.1.01',
-                        'uraian' => 'Belanja Penghasilan Tetap Kepala Desa dan Perangkat Desa',
-                        'anggaran' => 180000000,
+                        'uraian' => 'Penghasilan Tetap Kepala Desa',
+                        'anggaran' => 60000000,
                         'pengeluaran' => [
-                            [3, 15, 90000000, 'Pembayaran penghasilan tetap Januari-Maret'],
-                            [7, 10, 60000000, 'Pembayaran penghasilan tetap April-Juni'],
+                            [3, 15, 30000000, 'Pembayaran penghasilan tetap Kepala Desa Januari-Maret'],
+                            [7, 10, 20000000, 'Pembayaran penghasilan tetap Kepala Desa April-Juni'],
                         ],
                     ],
                     [
-                        'kode' => '5.1.1.02',
-                        'uraian' => 'Belanja Tunjangan Kepala Desa dan Perangkat Desa',
+                        'kode' => '5.1.2.01',
+                        'uraian' => 'Penghasilan Tetap Perangkat Desa',
+                        'anggaran' => 120000000,
+                        'pengeluaran' => [
+                            [3, 15, 60000000, 'Pembayaran penghasilan tetap perangkat desa Januari-Maret'],
+                            [7, 10, 40000000, 'Pembayaran penghasilan tetap perangkat desa April-Juni'],
+                        ],
+                    ],
+                    [
+                        'kode' => '5.1.2.02',
+                        'uraian' => 'Tunjangan Perangkat Desa',
                         'anggaran' => 60000000,
                         'pengeluaran' => [
                             [8, 5, 45000000, 'Pembayaran tunjangan perangkat desa'],
@@ -176,7 +159,7 @@ class PenggunaanDanaSeeder extends Seeder
                     ],
                     [
                         'kode' => '5.2.2.03',
-                        'uraian' => 'Honorarium/Insentif Pelayanan Desa',
+                        'uraian' => 'Belanja Jasa Honorarium/Insentif Pelayanan Desa',
                         'anggaran' => 40000000,
                         'pengeluaran' => [
                             [9, 10, 35000000, 'Honorarium pelayanan administrasi desa'],
@@ -192,16 +175,16 @@ class PenggunaanDanaSeeder extends Seeder
                 'status' => StatusKegiatan::SELESAI,
                 'belanja' => [
                     [
-                        'kode' => '5.2.5.01',
-                        'uraian' => 'Belanja Alat Tulis Kantor',
+                        'kode' => '5.2.1.01',
+                        'uraian' => 'Belanja Alat Tulis Kantor dan Benda Pos',
                         'anggaran' => 20000000,
                         'pengeluaran' => [
                             [2, 10, 15000000, 'Pengadaan alat tulis dan perlengkapan kantor'],
                         ],
                     ],
                     [
-                        'kode' => '5.3.1.01',
-                        'uraian' => 'Belanja Modal Peralatan dan Mesin',
+                        'kode' => '5.3.2.03',
+                        'uraian' => 'Belanja Modal Peralatan Komputer',
                         'anggaran' => 60000000,
                         'pengeluaran' => [
                             [4, 18, 55000000, 'Pengadaan laptop dan printer kantor desa'],
@@ -225,7 +208,7 @@ class PenggunaanDanaSeeder extends Seeder
                 'status' => StatusKegiatan::BERJALAN,
                 'belanja' => [
                     [
-                        'kode' => '5.2.1.01',
+                        'kode' => '5.2.1.07',
                         'uraian' => 'Belanja Bahan/Material',
                         'anggaran' => 120000000,
                         'pengeluaran' => [
@@ -233,8 +216,8 @@ class PenggunaanDanaSeeder extends Seeder
                         ],
                     ],
                     [
-                        'kode' => '5.3.2.01',
-                        'uraian' => 'Belanja Modal Gedung dan Bangunan',
+                        'kode' => '5.3.4.03',
+                        'uraian' => 'Belanja Modal Gedung, Bangunan, Taman - Bahan Baku/Material',
                         'anggaran' => 100000000,
                         'pengeluaran' => [
                             [9, 30, 80000000, 'Pekerjaan struktur dan atap gedung posyandu'],
@@ -250,8 +233,8 @@ class PenggunaanDanaSeeder extends Seeder
                 'status' => StatusKegiatan::BERJALAN,
                 'belanja' => [
                     [
-                        'kode' => '5.3.3.01',
-                        'uraian' => 'Belanja Modal Jalan',
+                        'kode' => '5.3.5.03',
+                        'uraian' => 'Belanja Modal Jalan - Bahan Baku/Material',
                         'anggaran' => 140000000,
                         'pengeluaran' => [
                             [10, 5, 100000000, 'Pengerasan dan perbaikan jalan usaha tani'],
@@ -310,8 +293,8 @@ class PenggunaanDanaSeeder extends Seeder
                 'status' => StatusKegiatan::BERJALAN,
                 'belanja' => [
                     [
-                        'kode' => '5.2.5.01',
-                        'uraian' => 'Belanja Alat Tulis Kantor',
+                        'kode' => '5.2.1.01',
+                        'uraian' => 'Belanja Alat Tulis Kantor dan Benda Pos',
                         'anggaran' => 30000000,
                         'pengeluaran' => [
                             [1, 15, 24000000, 'Pengadaan alat tulis kantor tahun '.$this->tahun],
@@ -327,15 +310,15 @@ class PenggunaanDanaSeeder extends Seeder
                     ],
                     [
                         'kode' => '5.2.2.03',
-                        'uraian' => 'Honorarium/Insentif Pelayanan Desa',
+                        'uraian' => 'Belanja Jasa Honorarium/Insentif Pelayanan Desa',
                         'anggaran' => 100000000,
                         'pengeluaran' => [
                             [6, 30, 85000000, 'Insentif aparatur dan pelayanan desa'],
                         ],
                     ],
                     [
-                        'kode' => '5.3.1.01',
-                        'uraian' => 'Belanja Modal Peralatan dan Mesin',
+                        'kode' => '5.3.2.04',
+                        'uraian' => 'Belanja Modal Peralatan Mebelair dan Aksesoris Ruangan',
                         'anggaran' => 30000000,
                         'pengeluaran' => [
                             [4, 10, 20000000, 'Pengadaan meja dan kursi kerja perangkat desa'],
@@ -352,7 +335,7 @@ class PenggunaanDanaSeeder extends Seeder
                 'belanja' => [
                     [
                         'kode' => '5.2.2.03',
-                        'uraian' => 'Honorarium/Insentif Pelayanan Desa',
+                        'uraian' => 'Belanja Jasa Honorarium/Insentif Pelayanan Desa',
                         'anggaran' => 40000000,
                         'pengeluaran' => [
                             [5, 18, 30000000, 'Honorarium kegiatan peningkatan kapasitas aparatur'],
@@ -376,7 +359,7 @@ class PenggunaanDanaSeeder extends Seeder
                 'status' => StatusKegiatan::BERJALAN,
                 'belanja' => [
                     [
-                        'kode' => '5.2.1.01',
+                        'kode' => '5.2.1.07',
                         'uraian' => 'Belanja Bahan/Material',
                         'anggaran' => 50000000,
                         'pengeluaran' => [
@@ -385,7 +368,7 @@ class PenggunaanDanaSeeder extends Seeder
                     ],
                     [
                         'kode' => '5.2.2.03',
-                        'uraian' => 'Honorarium/Insentif Pelayanan Desa',
+                        'uraian' => 'Belanja Jasa Honorarium/Insentif Pelayanan Desa',
                         'anggaran' => 50000000,
                         'pengeluaran' => [
                             [9, 14, 35000000, 'Honorarium pendamping kegiatan perempuan dan anak'],
@@ -552,11 +535,11 @@ class PenggunaanDanaSeeder extends Seeder
     private function seedInventaris(SumberDana $dds, SumberDana $add): void
     {
         $pengeluaranDds = Pengeluaran::where('sumber_dana_id', $dds->id)
-            ->whereHas('kegiatanBelanja', fn ($query) => $query->where('kode_rekening', '5.3.1.01'))
+            ->whereHas('kegiatanBelanja', fn ($query) => $query->where('kode_rekening', '5.3.2.03'))
             ->first();
 
         $pengeluaranAdd = Pengeluaran::where('sumber_dana_id', $add->id)
-            ->whereHas('kegiatanBelanja', fn ($query) => $query->where('kode_rekening', '5.3.1.01'))
+            ->whereHas('kegiatanBelanja', fn ($query) => $query->where('kode_rekening', '5.3.2.04'))
             ->first();
 
         $daftar = [

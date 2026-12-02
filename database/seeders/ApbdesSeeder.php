@@ -35,17 +35,14 @@ class ApbdesSeeder extends Seeder
             ['kode' => '4.2.4', 'nama' => 'Bantuan Keuangan', 'jenis' => 'pendapatan', 'parent' => '4.2'],
             ['kode' => '4.3', 'nama' => 'Lain-lain Pendapatan Desa yang Sah', 'jenis' => 'pendapatan', 'parent' => '4'],
             ['kode' => '4.3.1', 'nama' => 'Lain-lain Pendapatan Desa yang Sah', 'jenis' => 'pendapatan', 'parent' => '4.3'],
-            ['kode' => '5', 'nama' => 'Belanja', 'jenis' => 'belanja'],
-            ['kode' => '5.1', 'nama' => 'Belanja Pegawai', 'jenis' => 'belanja', 'parent' => '5'],
-            ['kode' => '5.2', 'nama' => 'Belanja Barang dan Jasa', 'jenis' => 'belanja', 'parent' => '5'],
-            ['kode' => '5.2.2', 'nama' => 'Belanja Jasa Honorarium', 'jenis' => 'belanja', 'parent' => '5.2'],
-            ['kode' => '5.2.2.03', 'nama' => 'Honorarium/Insentif Pelayanan Desa', 'jenis' => 'belanja', 'parent' => '5.2.2'],
             ['kode' => '6', 'nama' => 'Pembiayaan', 'jenis' => 'pembiayaan'], ['kode' => '6.1', 'nama' => 'Penerimaan Pembiayaan', 'jenis' => 'pembiayaan_penerimaan', 'parent' => '6'], ['kode' => '6.1.1', 'nama' => 'SILPA Tahun Sebelumnya', 'jenis' => 'pembiayaan_penerimaan', 'parent' => '6.1'], ['kode' => '6.2', 'nama' => 'Pengeluaran Pembiayaan', 'jenis' => 'pembiayaan_pengeluaran', 'parent' => '6'], ['kode' => '6.2.1', 'nama' => 'Pembentukan Dana Cadangan', 'jenis' => 'pembiayaan_pengeluaran', 'parent' => '6.2'], ['kode' => '6.2.2', 'nama' => 'Penyertaan Modal Desa', 'jenis' => 'pembiayaan_pengeluaran', 'parent' => '6.2'],
         ];
         foreach ($records as $record) {
             $parent = isset($record['parent']) ? RekeningAnggaran::where('kode', $record['parent'])->first()?->id : null;
             RekeningAnggaran::updateOrCreate(['kode' => $record['kode']], ['nama' => $record['nama'], 'jenis' => $record['jenis'], 'parent_id' => $parent, 'level' => substr_count($record['kode'], '.') + 1, 'urutan' => (int) str_replace('.', '', $record['kode'])]);
         }
+
+        $this->call(RekeningBelanjaSeeder::class);
 
         $dds = SumberDana::where('kode', 'DDS')->value('id');
         $pendapatan = RekeningAnggaran::where('kode', '4.2.1')->value('id');
