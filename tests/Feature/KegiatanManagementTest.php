@@ -206,7 +206,7 @@ it('menghitung sisa anggaran dari kolom anggaran pemasukan', function () {
     expect(Kegiatan::where('nama_kegiatan', 'Kegiatan Sisa Anggaran')->exists())->toBeTrue();
 });
 
-it('tetap menolak rencana yang melebihi sisa anggaran', function () {
+it('mengizinkan rencana anggaran melebihi sisa anggaran karena masih perencanaan', function () {
     Pemasukan::query()->delete();
 
     Pemasukan::create([
@@ -229,16 +229,16 @@ it('tetap menolak rencana yang melebihi sisa anggaran', function () {
 
     Livewire::test(KegiatanManagement::class)
         ->set('dana', SumberDana::KODE_ALOKASI_DANA_DESA)
-        ->set('nama_kegiatan', 'Kegiatan Over Budget')
+        ->set('nama_kegiatan', 'Kegiatan Melebihi Sisa')
         ->set('lokasi', 'Kantor Desa')
         ->set('rencana_anggaran', '21000000')
         ->set('detailBelanja.0.rekening_id', (string) $this->rekening->id)
         ->set('detailBelanja.0.uraian', 'Belanja Jasa Honorarium')
         ->set('detailBelanja.0.anggaran', '21000000')
         ->call('save')
-        ->assertHasErrors(['rencana_anggaran' => fn ($rules, $messages) => str_contains(implode(' ', $messages), 'Rp 20.000.000')]);
+        ->assertHasNoErrors();
 
-    expect(Kegiatan::where('nama_kegiatan', 'Kegiatan Over Budget')->exists())->toBeFalse();
+    expect(Kegiatan::where('nama_kegiatan', 'Kegiatan Melebihi Sisa')->exists())->toBeTrue();
 });
 
 it('menampilkan realisasi otomatis di form edit dan menyimpan perubahan manual', function () {

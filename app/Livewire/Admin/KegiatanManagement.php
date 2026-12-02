@@ -6,7 +6,6 @@ use App\Enums\StatusKegiatan;
 use App\Models\BidangKegiatan;
 use App\Models\Kegiatan;
 use App\Models\KegiatanBelanja;
-use App\Models\Pemasukan;
 use App\Models\Pengeluaran;
 use App\Models\RekeningAnggaran;
 use App\Models\SubBidangKegiatan;
@@ -226,36 +225,6 @@ class KegiatanManagement extends Component
 
                 return;
             }
-        }
-
-        $totalPemasukan = Pemasukan::query()
-            ->untukSumberDana($sumberDanaId)
-            ->get()
-            ->sum(fn (Pemasukan $pemasukan) => $pemasukan->anggaran ?? $pemasukan->jumlah);
-        $totalPengeluaranNonKegiatan = Pengeluaran::query()->untukSumberDana($sumberDanaId)->whereNull('id_kegiatan')->sum('jumlah');
-        $totalAnggaranKegiatanLain = Kegiatan::query()->untukSumberDana($sumberDanaId);
-
-        if ($this->editingKegiatanId) {
-            $totalAnggaranKegiatanLain->where('id', '!=', $this->editingKegiatanId);
-        }
-
-        $totalAnggaranKegiatanLain = $totalAnggaranKegiatanLain->sum('rencana_anggaran');
-
-        $sisaAnggaranTersedia = $totalPemasukan - $totalPengeluaranNonKegiatan - $totalAnggaranKegiatanLain;
-
-        $allowedToSave = false;
-
-        if ($this->editingKegiatanId) {
-            $oldAnggaran = Kegiatan::where('id', $this->editingKegiatanId)->value('rencana_anggaran');
-            if ($this->rencana_anggaran <= $oldAnggaran) {
-                $allowedToSave = true;
-            }
-        }
-
-        if (! $allowedToSave && $this->rencana_anggaran > $sisaAnggaranTersedia) {
-            $this->addError('rencana_anggaran', 'Sisa anggaran desa yang belum dialokasikan hanya '.$this->formatRupiah($sisaAnggaranTersedia).'. Anda tidak dapat mengeset anggaran melebihi batas ini.');
-
-            return;
         }
 
         $path = $this->existing_foto_progres;
