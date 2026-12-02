@@ -4,6 +4,7 @@ namespace App\Livewire\Admin;
 
 use App\Enums\KondisiInventaris;
 use App\Models\Inventaris;
+use App\Models\KepalaDesa;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
@@ -31,6 +32,8 @@ class LaporanInventaris extends Component
             'baik' => $baik,
             'rusakRingan' => $rusakRingan,
             'rusakBerat' => $rusakBerat,
+            'namaDesa' => config('desa.nama', 'WAINDAWULA'),
+            'namaKepalaDesa' => KepalaDesa::query()->value('nama') ?: config('desa.kepala_desa', '-'),
         ]);
 
         return response()->streamDownload(function () use ($pdf) {

@@ -11,6 +11,7 @@ use App\Models\RekeningAnggaran;
 use App\Models\SubBidangKegiatan;
 use App\Models\SumberDana;
 use App\Services\LaporanRealisasiApbdesService;
+use Barryvdh\DomPDF\Facade\Pdf;
 
 function rekeningLaporan(string $kode, string $nama, ?string $parent = null): RekeningAnggaran
 {
@@ -145,5 +146,69 @@ it('merender format angka Indonesia dan blok tanda tangan pada cetakan', functio
         ->and($html)->toContain('Waindawula, 31 Desember 2025')
         ->and($html)->toContain('KEPALA DESA')
         ->and($html)->toContain('NAMA KADES')
-        ->and($html)->toContain('Printed by PANDUWA');
+        ->and($html)->toContain('Printed by PANDUWA')
+        ->and($html)->toContain('PEMERINTAH KABUPATEN BUTON SELATAN')
+        ->and($html)->toContain('KECAMATAN SIOMPU')
+        ->and($html)->toContain('PEMERINTAH DESA WAINDAWULA')
+        ->and($html)->toContain('logo-desa.png');
+});
+
+it('merender kop surat pada cetakan PDF dana desa, alokasi dana desa, dan inventaris', function () {
+    $ringkasan = [
+        'rows' => [
+            ['kode' => '4.', 'uraian' => 'PENDAPATAN', 'gaya' => 'akun', 'indent' => 0, 'anggaran' => null, 'realisasi' => null, 'lebih' => null],
+        ],
+    ];
+
+    foreach ([
+        SumberDana::firstOrCreate(['kode' => 'DDS'], ['nama' => 'Dana Desa']),
+        SumberDana::firstOrCreate(['kode' => 'ADD'], ['nama' => 'Alokasi Dana Desa']),
+    ] as $sumberDana) {
+        $pdfOutput = Pdf::loadView('pdf.laporan-realisasi-apbdes', [
+            'tahun' => 2026,
+            'ringkasan' => $ringkasan,
+            'sampaiTanggal' => '2026-12-31',
+            'sumberDana' => $sumberDana,
+            'namaDesa' => 'WAINDAWULA',
+            'namaKepalaDesa' => 'H. Rahmat Hidayat',
+            'tanggalTandaTangan' => '02 Desember 2026',
+            'dicetakPada' => '02/12/2026 18:00:00',
+            'footerLabel' => 'Printed by PANDUWA',
+        ])->setOption('isPhpEnabled', true)->output();
+
+        expect($pdfOutput)->toStartWith('%PDF');
+    }
+
+    $htmlInventaris = view('pdf.laporan-inventaris', [
+        'tahun' => 2026,
+        'tanggalCetak' => '02 Desember 2026',
+        'inventaris' => collect(),
+        'totalAset' => 0,
+        'totalUnit' => 0,
+        'baik' => 0,
+        'rusakRingan' => 0,
+        'rusakBerat' => 0,
+        'namaDesa' => 'WAINDAWULA',
+    ])->render();
+
+    expect($htmlInventaris)
+        ->toContain('PEMERINTAH KABUPATEN BUTON SELATAN')
+        ->and($htmlInventaris)->toContain('KECAMATAN SIOMPU')
+        ->and($htmlInventaris)->toContain('PEMERINTAH DESA WAINDAWULA')
+        ->and($htmlInventaris)->toContain('logo-desa.png')
+        ->and($htmlInventaris)->toContain('DAFTAR ASET 2026');
+
+    $pdfInventaris = Pdf::loadView('pdf.laporan-inventaris', [
+        'tahun' => 2026,
+        'tanggalCetak' => '02 Desember 2026',
+        'inventaris' => collect(),
+        'totalAset' => 0,
+        'totalUnit' => 0,
+        'baik' => 0,
+        'rusakRingan' => 0,
+        'rusakBerat' => 0,
+        'namaDesa' => 'WAINDAWULA',
+    ])->output();
+
+    expect($pdfInventaris)->toStartWith('%PDF');
 });

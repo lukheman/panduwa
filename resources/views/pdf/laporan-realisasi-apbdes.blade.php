@@ -4,9 +4,17 @@
     <meta charset="utf-8">
     <title>Laporan Realisasi Pelaksanaan APBDes per Sumberdana</title>
     <style>
-        @page { size: A4 portrait; margin: 122px 16px 58px 16px; }
+        @page { size: A4 portrait; margin: 52px 16px 58px 16px; }
+        @page :first { margin: 18px 16px 58px 16px; }
         * { box-sizing: border-box; }
         body { margin: 0; color: #000; font-family: Arial, Helvetica, sans-serif; font-size: 9px; }
+
+        @include('pdf.partials.kop-surat-style')
+
+        .judul-laporan { text-align: center; margin: 2px 0 8px 0; }
+        .judul-laporan p { margin: 0; font-weight: bold; line-height: 1.35; }
+        .judul-laporan .judul-utama { font-size: 11px; }
+        .judul-laporan .judul-sub { font-size: 10px; }
 
         table.report { width: 100%; border-collapse: collapse; table-layout: fixed; }
         .report thead { display: table-header-group; }
@@ -80,6 +88,14 @@
         $dicetakPada = $dicetakPada ?? now()->format('d/m/Y H:i:s');
         $footerLabel = $footerLabel ?? 'Printed by PANDUWA';
     @endphp
+
+    @include('pdf.partials.kop-surat', ['namaDesa' => $namaDesa])
+
+    <div class="judul-laporan">
+        <p class="judul-utama">LAPORAN REALISASI PELAKSANAAN</p>
+        <p class="judul-sub">ANGGARAN PENDAPATAN DAN BELANJA DESA PER SUMBERDANA</p>
+        <p class="judul-sub">TAHUN ANGGARAN {{ $tahun }}</p>
+    </div>
 
     <table class="report">
         <thead>
@@ -155,14 +171,9 @@
                     $canvas->text(($canvas->get_width() - $lebarTeks) / 2, $y, $teks, $jenisFont, $ukuran, $hitam);
                 };
 
-                if ((int) $pageNumber === 1) {
-                    $tulisTengah('LAPORAN REALISASI PELAKSANAAN', 18, 12, $fontTebal);
-                    $tulisTengah('ANGGARAN PENDAPATAN DAN BELANJA DESA PER SUMBERDANA', 34, 10.5, $fontTebal);
-                    $tulisTengah($judulDesa, 50, 10.5, $fontTebal);
-                    $tulisTengah($judulTahun, 66, 10.5, $fontTebal);
-                } else {
-                    $tulisTengah($judulDesa, 30, 10.5, $fontTebal);
-                    $tulisTengah($judulTahun, 46, 10.5, $fontTebal);
+                if ((int) $pageNumber > 1) {
+                    $tulisTengah($judulDesa, 20, 10, $fontTebal);
+                    $tulisTengah($judulTahun, 34, 10, $fontTebal);
                 }
 
                 $canvas->filled_rectangle(16, $tinggiHalaman - 40, 94, 13, $hitam);

@@ -3,25 +3,32 @@
 <head>
     <title>Laporan Inventaris Desa</title>
     <style>
-        body {
-            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
-            font-size: 11px;
-            color: #333;
+        @page {
+            size: A4 portrait;
+            margin: 18px 24px 32px 24px;
         }
+        body {
+            margin: 0;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 11px;
+            color: #000;
+        }
+        @include('pdf.partials.kop-surat-style')
         .header {
             text-align: center;
-            margin-bottom: 12px;
+            margin: 4px 0 12px 0;
         }
         .header h1 {
             margin: 0;
-            font-size: 18px;
+            font-size: 14px;
             text-transform: uppercase;
         }
         .header p {
-            display: none;
+            margin: 2px 0 0 0;
+            font-size: 10px;
         }
         .data-table {
-            width: 92%;
+            width: 100%;
             margin: 0 auto;
             border-collapse: collapse;
         }
@@ -44,6 +51,8 @@
     </style>
 </head>
 <body>
+
+    @include('pdf.partials.kop-surat', ['namaDesa' => $namaDesa ?? config('desa.nama', 'WAINDAWULA')])
 
     <div class="header">
         <h1>DAFTAR ASET {{ $tahun }}</h1>
